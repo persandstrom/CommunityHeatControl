@@ -6,8 +6,8 @@ import gc
 import network
 import _thread
 from machine import Pin
+from machine import WDT
 from temp_sensor import TempSensors
-from mqtt_controller import MQTTController
 from http_view import HTTPView
 from valve import Valve
 from led import Led
@@ -18,6 +18,9 @@ import machine
 from system_controller import SystemController
 import crashdump
 
+# Reset if the main loop hangs. Generous timeout since the valve position is
+# tracked open-loop and only persisted every 10 minutes.
+wdt = WDT(timeout=60000)
 
 with open("settings.json") as f:
     settings = json.load(f)
@@ -29,11 +32,16 @@ print("Set up LEDs")
 main_led = Led(13)
 pump_led = Led(14)
 valve_led = Led(15)
-mqtt_led = Led(16)
+wifi_led = Led(16)
 
 print("Set up wifi client")
 wifi_client = network.WLAN(network.WLAN.IF_STA)
 wifi_client.active(True)
+try:
+    # Power saving makes the ESP32 miss packets on a weak connection
+    wifi_client.config(pm=network.WLAN.PM_NONE)
+except Exception as e:
+    print(f"Could not disable WiFi power saving: {e}")
 print(f"Network active: {wifi_client.active()}")
 
 
@@ -93,21 +101,29 @@ system = SystemController(
     secondary_supply_temp=secondary_supply_temp,
     secondary_return_temp=secondary_return_temp)
 
-print("set up MQTT Controller")
-mqtt = MQTTController(
-    mqtt_settings=settings["mqtt"],
-    system=system)
+WIFI_RETRY_MS = 30000
+last_wifi_attempt = None
 
-def ensure_connections():
+def ensure_wifi():
+    """Start a (non-blocking) reconnect at most every WIFI_RETRY_MS.
+
+    connect() only starts the association; calling it again every loop
+    would abort the attempt in progress before it can complete.
+    """
+    global last_wifi_attempt
+    if wifi_client.isconnected():
+        return
+    now = time.ticks_ms()
+    if (last_wifi_attempt is not None
+            and time.ticks_diff(now, last_wifi_attempt) < WIFI_RETRY_MS):
+        return
+    last_wifi_attempt = now
     try:
-        if not wifi_client.isconnected():
-            wifi_client.connect(settings["station"]["ssid"], settings["station"]["password"])
-            print(f"Network connected {wifi_client.isconnected()}")
-            print(f"IP: {wifi_client.ipconfig('addr4')}")
-        if wifi_client.isconnected() and not mqtt.connected:
-            mqtt.connect()
-    except Exception:
-        pass # Ignore exceptions during reconnect attempts
+        print("WiFi not connected, reconnecting")
+        wifi_client.disconnect()
+        wifi_client.connect(settings["station"]["ssid"], settings["station"]["password"])
+    except Exception as e:
+        print(f"WiFi reconnect failed: {e}")
 
 def cleanup():
     try:
@@ -131,7 +147,6 @@ print("set up HTTP View")
 http_v = HTTPView(
     wifi_client,
     access_point,
-    mqtt=mqtt,
     system=system,
     port=settings["web_server"]["port"],
     reset_function=reset,
@@ -147,6 +162,7 @@ print("Starting main loop")
 PERIOD = 1000 # ms
 try:
     while True:
+        wdt.feed()
         system.uptime+=1
         start_loop_time = time.ticks_ms()
         with system_lock:
@@ -158,13 +174,12 @@ try:
                 pump_led.switch()
             valve.refresh()
             temp_sensors.scan()
-            mqtt.execute()
-            if mqtt.connected:
-                mqtt_led.switch()
-            else:
-                mqtt_led.on()
             regulator.regulate()
-            ensure_connections()
+            ensure_wifi()
+            if wifi_client.isconnected():
+                wifi_led.switch()
+            else:
+                wifi_led.on()
             persistent_state.update(system)
             gc.collect()
         end_loop_time = time.ticks_ms()

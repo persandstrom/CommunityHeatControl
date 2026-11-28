@@ -23,6 +23,9 @@ class WLAN:
             print("WLAN is not active or not in station mode.")
             return False
 
+    def disconnect(self):
+        pass
+
     def isconnected(self):
         # Simulate checking connection status
         return self.is_active
@@ -40,6 +43,7 @@ class WLAN:
             print(f"Setting {key} to {value}")
 
 WLAN.IF_STA = 'station'
+WLAN.PM_NONE = 0
 
 
 AP_IF = 'access_point'

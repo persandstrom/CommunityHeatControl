@@ -22,12 +22,11 @@ def format_uptime(total_seconds):
     return f"{days}d {hours}h {minutes}m {seconds}s"
 
 class HTTPView:
-    def __init__(self, wifi_client, access_point, mqtt, system, port, reset_function, lock):
+    def __init__(self, wifi_client, access_point, system, port, reset_function, lock):
         self._sensors = []
         self._sta_if = wifi_client
         self._ap = access_point
         self.system = system
-        self.mqtt = mqtt
         self.port = port
         self.reset_function = reset_function
         self._lock = lock
@@ -86,7 +85,6 @@ class HTTPView:
                                 "valve_opening": getattr(self.system.valve, 'opening', False),
                                 "valve_closing": getattr(self.system.valve, 'closing', False),
                                 "valve_position": getattr(self.system.valve, 'position', 0),
-                                "mqtt": getattr(self.mqtt, 'connected', False),
                                 "regulation_adjustment": getattr(self.system.regulator, 'regulation_adjustment', 0),
                                 "desired_temp": getattr(self.system.regulator, 'desired_secondary_supply_temp', lambda: 0)(),
                                 "sensors": sensors_data,
@@ -177,7 +175,6 @@ button{padding:5px 10px;border:none;border-radius:3px;margin:2px;cursor:pointer;
 <div class="item" id="reg"><div class="label">Mode</div><div class="value" id="mode">...</div>
 <button class="auto" onclick="sendAction('regulator','auto')">AUTO</button>
 <button class="manual" onclick="sendAction('regulator','manual')">MANUAL</button></div>
-<div class="item" id="mqtt"><div class="label">MQTT</div><div class="value" id="mqttstat">...</div></div>
 </div>
 </div>
 
@@ -226,8 +223,6 @@ document.getElementById('uptime').textContent=d.uptime;
 document.getElementById('network').innerHTML=(d.sta_if?'WiFi OK':'WiFi OFF')+'<br>'+(d.ap?'AP ON':'AP OFF');
 document.getElementById('mode').textContent=d.regulator_mode.toUpperCase();
 document.getElementById('reg').className=d.regulator_mode==='automatic'?'item online':'item warning';
-document.getElementById('mqttstat').textContent=d.mqtt?'Connected':'Disconnected';
-document.getElementById('mqtt').className=d.mqtt?'item online':'item offline';
 document.getElementById('pumpstat').textContent=d.pump==='on'?'RUNNING':d.pump==='off'?'STOPPED':'UNKNOWN';
 document.getElementById('pump').className=d.pump==='on'?'item online':d.pump==='off'?'item offline':'item warning';
 let vs='IDLE';

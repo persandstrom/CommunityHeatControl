@@ -1,16 +1,10 @@
 {
     "station": {
-        "ssid" : "",
-        "password" : ""
-    },
-    "access_point": {
         "ssid": "",
         "password": ""
     },
-    "mqtt": {
-        "client_id": "",
-        "broker": "",
-        "user": "",
+    "access_point": {
+        "ssid": "",
         "password": ""
     },
     "web_server": {

@@ -14,7 +14,14 @@ class Pin:
         if self.direction != 'input':
             raise ValueError("Cannot get value from an output pin")
         return self.internal_value
-    
+
+
+class WDT:
+    def __init__(self, timeout):
+        pass
+
+    def feed(self):
+        pass
 
 def reset():
     print("Machine reset called")

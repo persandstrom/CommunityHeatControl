@@ -16,7 +16,7 @@ The `settings.json` file contains the configuration parameters for the ESP32-bas
 
 ### Configuration Structure
 
-The settings file is structured with four main sections:
+The settings file is structured with three main sections:
 
 #### 1. Station (WiFi Client) Configuration
 Configures the ESP32 to connect to an existing WiFi network as a client.
@@ -30,14 +30,7 @@ Configures the ESP32 to create its own WiFi hotspot for direct access. Used by S
 - **password**: Password for connecting to the ESP32's hotspot
 
 
-#### 3. MQTT Configuration
-Enables communication with an MQTT broker for remote monitoring and control.
-- **client_id**: Unique identifier for this device on the MQTT network
-- **broker**: IP address of the MQTT broker server
-- **user/password**: Credentials for authenticating with the MQTT broker
-
-
-#### 4. Web Server Configuration
+#### 3. Web Server Configuration
 Configures the built-in web interface.
 - **port**: TCP port number for accessing the web control panel
 
@@ -53,14 +46,16 @@ Configures the built-in web interface.
         "ssid": "HeatController",
         "password": "your_ap_password"
     },
-    "mqtt": {
-        "client_id": "heat-controller",
-        "broker": "192.168.1.100",
-        "user": "mqtt_username",
-        "password": "mqtt_password"
-    },
     "web_server": {
         "port": 80
     }
 }
 ```
+
+## Home Assistant
+
+Home Assistant polls `GET /status` (JSON) with a RESTful sensor and controls the
+system through the same GET endpoints as the web UI, e.g. `/pump?state=on`,
+`/regulator?state=auto` and `/set_base_temp?state=increase`. Polling is used
+instead of MQTT since it tolerates an unstable WiFi connection: if the ESP is
+unreachable the entities simply become unavailable until the next successful poll.
