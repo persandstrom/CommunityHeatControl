@@ -14,7 +14,7 @@ class Regulator:
         # every adjustment overshoots and the valve oscillates.
         self.adjustment_threshold = 2.0  # Minimum error output to trigger valve adjustment
         self.max_adjustment = 1.0  # Maximum adjustment per cycle (seconds of valve travel)
-        self.adjustment_interval = 300  # 5 minutes = 300 seconds
+        self.adjustment_interval = 600  # 10 minutes; supply temp needs ~8-13 min to respond to a valve move
         self.proportional_gain = 1.0
 
         # Heating curve parameters
