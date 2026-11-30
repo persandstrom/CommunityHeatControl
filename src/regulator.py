@@ -9,8 +9,11 @@ class Regulator:
         self.mode = Regulator.MANUAL
 
         # Configurable parameters
-        self.adjustment_threshold = 3  # Minimum error output to trigger valve adjustment
-        self.max_adjustment = 3.0  # Maximum adjustment per cycle
+        # With the valve nearly closed, 1 s of valve travel changes the supply
+        # temperature ~2.5 °C. The threshold must exceed half a step, otherwise
+        # every adjustment overshoots and the valve oscillates.
+        self.adjustment_threshold = 1.5  # Minimum error output to trigger valve adjustment
+        self.max_adjustment = 1.0  # Maximum adjustment per cycle (seconds of valve travel)
         self.adjustment_interval = 300  # 5 minutes = 300 seconds
         self.proportional_gain = 1.0
 
