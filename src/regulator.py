@@ -27,13 +27,21 @@ class Regulator:
 
 
     def desired_secondary_supply_temp(self):
-        return -1 * self.gain * self.ambient_temp.value() + self.offset
+        ambient = self.ambient_temp.value()
+        if ambient is None:
+            return None
+        return -1 * self.gain * ambient + self.offset
 
     def regulate(self):
 
         # P-Regulation
-        error = self.desired_secondary_supply_temp() - self.secondary_supply_temp.value()
-        self.regulation_adjustment = self.proportional_gain * error
+        desired = self.desired_secondary_supply_temp()
+        supply = self.secondary_supply_temp.value()
+        sensors_ok = desired is not None and supply is not None
+        if sensors_ok:
+            self.regulation_adjustment = self.proportional_gain * (desired - supply)
+        else:
+            self.regulation_adjustment = 0
 
 
         if self.mode == Regulator.MANUAL:
@@ -41,6 +49,10 @@ class Regulator:
 
         # Keep pump running while in automatic mode
         self.pump.start()
+
+        # Never move the valve based on missing or failing sensors
+        if not sensors_ok:
+            return
 
         self.last_adjustment_time += 1
         if self.last_adjustment_time <= self.adjustment_interval:

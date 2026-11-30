@@ -21,7 +21,11 @@ class PersistentState:
 
         new_state = {
             'valve_position': system.valve.position,
-            'pump_status': system.pump.status,
+            # Save the wanted state; the actual status is unknown whenever
+            # the Shelly plug is unreachable
+            'pump_status': (system.pump.wanted_state
+                            if system.pump.wanted_state != Pump.UNKNOWN
+                            else system.pump.status),
             'regulator_mode': system.regulator.mode,
             'curve_gain': system.regulator.gain,
             'base_temp': system.regulator.offset,

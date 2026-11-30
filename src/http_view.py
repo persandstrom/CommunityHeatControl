@@ -70,7 +70,7 @@ class HTTPView:
                             sensors_data = []
                             for sensor in self._sensors:
                                 try:
-                                    sensor_info = {"name": sensor.name(), "value": sensor.value() or 0}
+                                    sensor_info = {"name": sensor.name(), "value": sensor.value()}
                                     sensors_data.append(sensor_info)
                                 except Exception as e:
                                     print(f"Error reading sensor: {e}")
@@ -233,7 +233,7 @@ document.getElementById('valve').className='item warning';
 document.getElementById('valvestat').textContent=vs;
 document.getElementById('pos').textContent=d.valve_position||0;
 document.getElementById('fill').style.width=((d.valve_position||0)/150*100)+'%';
-document.getElementById('desired_temp').innerHTML=(d.desired_temp||0).toFixed(1)+'&deg;C';
+document.getElementById('desired_temp').innerHTML=d.desired_temp==null?'--':d.desired_temp.toFixed(1)+'&deg;C';
 document.getElementById('regulation_adj').textContent=(d.regulation_adjustment||0).toFixed(2);
 document.getElementById('curve_gain').innerHTML=(d.gain||0).toFixed(2);
 document.getElementById('base_temp').innerHTML=(d.offset||0).toFixed(1)+'&deg;C';
@@ -248,7 +248,7 @@ const sensorNames={
 };
 for(let s of d.sensors){
 let n=sensorNames[s.name]||s.name.replace(/_/g,' ').replace(/temp/g,'').trim();
-sh+='<div class="sensor"><div>'+n+'</div><div class="temp">'+s.value.toFixed(1)+'&deg;C</div></div>';
+sh+='<div class="sensor"><div>'+n+'</div><div class="temp">'+(s.value==null?'--':s.value.toFixed(1)+'&deg;C')+'</div></div>';
 }
 document.getElementById('sensors').innerHTML=sh;
 }).catch(e=>console.error(e))}
