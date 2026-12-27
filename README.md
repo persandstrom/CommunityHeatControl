@@ -63,3 +63,12 @@ unreachable the entities simply become unavailable until the next successful pol
 `/status` also reports how long the main loop takes, excluding the sleep that
 fills up each second: `loop_ms` is the latest iteration and `max_loop_ms` the
 longest since start.
+
+The five temperature sensors are identified by their order on the buses. If any
+of them is missing at startup, all temperatures are reported as `null` and the
+valve is left alone until all five are found; the buses are searched again every
+10 seconds. `sensors_ok` and `sensors_found` show this in `/status`.
+
+`state_source` tells where the settings came from at startup: `file`, `backup`
+(the state file was damaged) or `defaults` (neither was usable, so the regulator
+is in manual mode).

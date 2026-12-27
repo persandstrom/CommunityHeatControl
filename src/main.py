@@ -64,7 +64,7 @@ elif persistent_state.state["pump_status"] == Pump.OFF:
     pump.stop()
 
 print("Set up Temp Sensors")
-temp_sensors = TempSensors(32, 33)
+temp_sensors = TempSensors(32, 33, expected_count=5)
 ambient_temp = temp_sensors.get_sensor(0, "ambient_temp")
 primary_supply_temp = temp_sensors.get_sensor(1, "primary_supply_temp")
 primary_return_temp = temp_sensors.get_sensor(2, "primary_return_temp")
@@ -99,7 +99,9 @@ system = SystemController(
     primary_supply_temp=primary_supply_temp,
     primary_return_temp=primary_return_temp,
     secondary_supply_temp=secondary_supply_temp,
-    secondary_return_temp=secondary_return_temp)
+    secondary_return_temp=secondary_return_temp,
+    temp_sensors=temp_sensors,
+    persistent_state=persistent_state)
 
 WIFI_RETRY_MS = 30000
 last_wifi_attempt = None
