@@ -128,6 +128,7 @@ def ensure_wifi():
         print(f"WiFi reconnect failed: {e}")
 
 def cleanup():
+    valve.stop()
     try:
         access_point.active(False)
         wifi_client.active(False)
@@ -174,7 +175,7 @@ try:
                 pump_led.on()
             else:
                 pump_led.switch()
-            valve.refresh()
+            pulse_ms = valve.refresh()
             temp_sensors.scan()
             regulator.regulate()
             ensure_wifi()
@@ -186,7 +187,7 @@ try:
             gc.collect()
         end_loop_time = time.ticks_ms()
         loop_time = time.ticks_diff(end_loop_time, start_loop_time)
-        system.record_loop_time(loop_time)
+        system.record_loop_time(loop_time - pulse_ms)
         print(f"loop time: {loop_time}, free mem: {gc.mem_free()}")
         sleep_time = max(0, PERIOD - loop_time)
         time.sleep_ms(sleep_time)

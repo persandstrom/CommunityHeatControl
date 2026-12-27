@@ -9,11 +9,14 @@ class Regulator:
         self.mode = Regulator.MANUAL
 
         # Configurable parameters
-        # With the valve nearly closed, 1 s of valve travel changes the supply
-        # temperature ~2.5 °C. The threshold must exceed half a step, otherwise
-        # every adjustment overshoots and the valve oscillates.
+        # With the valve nearly closed, 1 s of valve travel can change the supply
+        # temperature ~4 °C. The threshold must exceed half a step, otherwise
+        # every adjustment overshoots and the valve oscillates. Small errors are
+        # therefore corrected with half second pulses.
         self.adjustment_threshold = 2.0  # Minimum error output to trigger valve adjustment
-        self.max_adjustment = 1.0  # Maximum adjustment per cycle (seconds of valve travel)
+        self.large_error = 4.0  # Error output above which a full pulse is used
+        self.small_adjustment = 0.5  # Seconds of valve travel for small errors
+        self.max_adjustment = 1.0  # Seconds of valve travel for large errors
         self.adjustment_interval = 600  # 10 minutes; supply temp needs ~8-13 min to respond to a valve move
         self.proportional_gain = 1.0
 
@@ -59,10 +62,12 @@ class Regulator:
             return
         self.last_adjustment_time = 0
 
-        if abs(self.regulation_adjustment) > self.adjustment_threshold:
-            adjustment = max(
-                -self.max_adjustment,
-                min(self.regulation_adjustment, self.max_adjustment))
+        error = abs(self.regulation_adjustment)
+        if error > self.adjustment_threshold:
+            adjustment = (self.max_adjustment if error > self.large_error
+                          else self.small_adjustment)
+            if self.regulation_adjustment < 0:
+                adjustment = -adjustment
             self.valve.adjust(adjustment)
 
 
