@@ -77,6 +77,8 @@ class HTTPView:
                                     sensors_data.append({"name": "unknown", "value": 0})
                             status = {
                                 "uptime": format_uptime(self.system.uptime),
+                                "loop_ms": self.system.loop_ms,
+                                "max_loop_ms": self.system.max_loop_ms,
                                 "sta_if": self._sta_if.isconnected(),
                                 "ap": self._ap.active(),
                                 "regulator_mode": getattr(self.system.regulator, 'mode', 'unknown'),

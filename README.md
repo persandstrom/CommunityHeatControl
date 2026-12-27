@@ -59,3 +59,7 @@ system through the same GET endpoints as the web UI, e.g. `/pump?state=on`,
 `/regulator?state=auto` and `/set_base_temp?state=increase`. Polling is used
 instead of MQTT since it tolerates an unstable WiFi connection: if the ESP is
 unreachable the entities simply become unavailable until the next successful poll.
+
+`/status` also reports how long the main loop takes, excluding the sleep that
+fills up each second: `loop_ms` is the latest iteration and `max_loop_ms` the
+longest since start.

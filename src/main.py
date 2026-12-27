@@ -184,6 +184,7 @@ try:
             gc.collect()
         end_loop_time = time.ticks_ms()
         loop_time = time.ticks_diff(end_loop_time, start_loop_time)
+        system.record_loop_time(loop_time)
         print(f"loop time: {loop_time}, free mem: {gc.mem_free()}")
         sleep_time = max(0, PERIOD - loop_time)
         time.sleep_ms(sleep_time)
