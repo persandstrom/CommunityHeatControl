@@ -69,5 +69,23 @@ class Regulator:
     def set_mode(self, mode):
         self.mode = mode
 
+    def set_offset(self, value):
+        """Set the base temperature. Returns False if it is out of range."""
+        if not Regulator.MIN_OFFSET <= value <= Regulator.MAX_OFFSET:
+            return False
+        self.offset = value
+        return True
+
+    def set_gain(self, value):
+        """Set the curve gain. Returns False if it is out of range."""
+        if not Regulator.MIN_GAIN <= value <= Regulator.MAX_GAIN:
+            return False
+        self.gain = value
+        return True
+
 Regulator.MANUAL = "manual"
 Regulator.AUTOMATIC = "automatic"
+Regulator.MIN_OFFSET = 15
+Regulator.MAX_OFFSET = 60
+Regulator.MIN_GAIN = 0
+Regulator.MAX_GAIN = 3

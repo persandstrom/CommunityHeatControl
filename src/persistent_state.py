@@ -38,6 +38,11 @@ class PersistentState:
         self.source = "defaults"
         self.save_time = time.ticks_ms()
         self.has_changes = False
+        self.save_requested = False
+
+    def request_save(self):
+        """Save on the next update() instead of waiting for the interval"""
+        self.save_requested = True
 
     def update(self, system):
 
@@ -57,10 +62,11 @@ class PersistentState:
         self.has_changes = self.has_changes or (new_state != self.state)
         self.state = new_state
 
-        # save at most once every 10 minutes
-        if ( self.has_changes
-             and time.ticks_diff(time.ticks_ms(), self.save_time) > 600000):
+        # save at most once every 10 minutes, unless asked to save now
+        interval_passed = time.ticks_diff(time.ticks_ms(), self.save_time) > 600000
+        if self.has_changes and (self.save_requested or interval_passed):
             self.save()
+        self.save_requested = False
 
     def save(self):
         try:

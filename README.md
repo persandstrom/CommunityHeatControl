@@ -72,3 +72,7 @@ valve is left alone until all five are found; the buses are searched again every
 `state_source` tells where the settings came from at startup: `file`, `backup`
 (the state file was damaged) or `defaults` (neither was usable, so the regulator
 is in manual mode).
+
+Base temperature and curve gain can also be set to an exact value, which is saved
+right away: `/set_base_temp?value=31` (15 to 60) and `/set_curve_gain?value=0.6`
+(0 to 3). Anything else is answered with status 400 and changes nothing.

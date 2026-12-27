@@ -21,6 +21,13 @@ def format_uptime(total_seconds):
 
     return f"{days}d {hours}h {minutes}m {seconds}s"
 
+def parse_value(request):
+    """Return the number in "GET /path?value=<number> ...", or None"""
+    try:
+        return float(request.split(" ", 2)[1].split("?value=", 1)[1])
+    except (IndexError, ValueError):
+        return None
+
 class HTTPView:
     def __init__(self, wifi_client, access_point, system, port, reset_function, lock):
         self._sensors = []
@@ -105,6 +112,26 @@ class HTTPView:
                         print(f"Error in status endpoint: {e}")
                         cl.send(b'HTTP/1.0 500 Internal Server Error\r\n\r\n')
                         continue
+
+                # Set an exact value. The main loop saves it within a second.
+                if ("GET /set_base_temp?value=" in request
+                        or "GET /set_curve_gain?value=" in request):
+                    value = parse_value(request)
+                    with self._lock:
+                        if value is None:
+                            accepted = False
+                        elif "GET /set_base_temp" in request:
+                            accepted = self.system.regulator.set_offset(value)
+                        else:
+                            accepted = self.system.regulator.set_gain(value)
+                        if accepted:
+                            self.system.persistent_state.request_save()
+                    if accepted:
+                        cl.send(b'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\nOK')
+                    else:
+                        cl.send(b'HTTP/1.0 400 Bad Request\r\nContent-Type: text/plain\r\n\r\n'
+                                b'Invalid or out of range value')
+                    continue
 
                 # Parse control requests
                 with self._lock:
