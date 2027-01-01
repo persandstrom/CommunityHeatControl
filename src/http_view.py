@@ -21,6 +21,13 @@ def format_uptime(total_seconds):
 
     return f"{days}d {hours}h {minutes}m {seconds}s"
 
+def parse_value(request):
+    """Return the number in "GET /path?value=<number> ...", or None"""
+    try:
+        return float(request.split(" ", 2)[1].split("?value=", 1)[1])
+    except (IndexError, ValueError):
+        return None
+
 class HTTPView:
     def __init__(self, wifi_client, access_point, system, port, reset_function, lock):
         self._sensors = []
@@ -77,6 +84,8 @@ class HTTPView:
                                     sensors_data.append({"name": "unknown", "value": 0})
                             status = {
                                 "uptime": format_uptime(self.system.uptime),
+                                "loop_ms": self.system.loop_ms,
+                                "max_loop_ms": self.system.max_loop_ms,
                                 "sta_if": self._sta_if.isconnected(),
                                 "ap": self._ap.active(),
                                 "regulator_mode": getattr(self.system.regulator, 'mode', 'unknown'),
@@ -88,6 +97,9 @@ class HTTPView:
                                 "regulation_adjustment": getattr(self.system.regulator, 'regulation_adjustment', 0),
                                 "desired_temp": getattr(self.system.regulator, 'desired_secondary_supply_temp', lambda: 0)(),
                                 "sensors": sensors_data,
+                                "sensors_found": self.system.temp_sensors.found,
+                                "sensors_ok": self.system.temp_sensors.complete(),
+                                "state_source": self.system.persistent_state.source,
                                 "gain": getattr(self.system.regulator, 'gain', 0),
                                 "offset": getattr(self.system.regulator, 'offset', 0),
                                 "proportional_gain": getattr(self.system.regulator, 'proportional_gain', 0),
@@ -100,6 +112,26 @@ class HTTPView:
                         print(f"Error in status endpoint: {e}")
                         cl.send(b'HTTP/1.0 500 Internal Server Error\r\n\r\n')
                         continue
+
+                # Set an exact value. The main loop saves it within a second.
+                if ("GET /set_base_temp?value=" in request
+                        or "GET /set_curve_gain?value=" in request):
+                    value = parse_value(request)
+                    with self._lock:
+                        if value is None:
+                            accepted = False
+                        elif "GET /set_base_temp" in request:
+                            accepted = self.system.regulator.set_offset(value)
+                        else:
+                            accepted = self.system.regulator.set_gain(value)
+                        if accepted:
+                            self.system.persistent_state.request_save()
+                    if accepted:
+                        cl.send(b'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\nOK')
+                    else:
+                        cl.send(b'HTTP/1.0 400 Bad Request\r\nContent-Type: text/plain\r\n\r\n'
+                                b'Invalid or out of range value')
+                    continue
 
                 # Parse control requests
                 with self._lock:

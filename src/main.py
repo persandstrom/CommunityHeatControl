@@ -64,7 +64,7 @@ elif persistent_state.state["pump_status"] == Pump.OFF:
     pump.stop()
 
 print("Set up Temp Sensors")
-temp_sensors = TempSensors(32, 33)
+temp_sensors = TempSensors(32, 33, expected_count=5)
 ambient_temp = temp_sensors.get_sensor(0, "ambient_temp")
 primary_supply_temp = temp_sensors.get_sensor(1, "primary_supply_temp")
 primary_return_temp = temp_sensors.get_sensor(2, "primary_return_temp")
@@ -99,7 +99,9 @@ system = SystemController(
     primary_supply_temp=primary_supply_temp,
     primary_return_temp=primary_return_temp,
     secondary_supply_temp=secondary_supply_temp,
-    secondary_return_temp=secondary_return_temp)
+    secondary_return_temp=secondary_return_temp,
+    temp_sensors=temp_sensors,
+    persistent_state=persistent_state)
 
 WIFI_RETRY_MS = 30000
 last_wifi_attempt = None
@@ -126,6 +128,7 @@ def ensure_wifi():
         print(f"WiFi reconnect failed: {e}")
 
 def cleanup():
+    valve.stop()
     try:
         access_point.active(False)
         wifi_client.active(False)
@@ -172,7 +175,7 @@ try:
                 pump_led.on()
             else:
                 pump_led.switch()
-            valve.refresh()
+            pulse_ms = valve.refresh()
             temp_sensors.scan()
             regulator.regulate()
             ensure_wifi()
@@ -184,6 +187,7 @@ try:
             gc.collect()
         end_loop_time = time.ticks_ms()
         loop_time = time.ticks_diff(end_loop_time, start_loop_time)
+        system.record_loop_time(loop_time - pulse_ms)
         print(f"loop time: {loop_time}, free mem: {gc.mem_free()}")
         sleep_time = max(0, PERIOD - loop_time)
         time.sleep_ms(sleep_time)

@@ -1,13 +1,14 @@
 TEMPERATURES = {}
+BUSES = {}  # Pin number: roms on that bus, in search order
 
 
 class DS18X20:
-    def __init__(self, pin):
-        self.pin = pin
+    def __init__(self, one_wire):
+        self.pin_nr = one_wire.pin.pin_nr
 
     def scan(self):
         # Simulate scanning for devices on the bus
-        return list(TEMPERATURES.keys())
+        return list(BUSES.get(self.pin_nr, []))
 
     def read_temp(self, rom):
         # Simulate reading temperature from a device
